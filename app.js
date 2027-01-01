@@ -234,13 +234,16 @@ function start(D) {
 
   function field(which, label) {
     const cur = R[which];
-    const sel = h('select', { 'aria-label': label + ' 장소', id: 'sel-' + which, onfocus: () => { R.on = which; mark(); }, onchange: e => { const v = e.target.value; if (v) setEnd(which, { id: v, ll: spot(v).ll, name: spot(v).ko }); } },
-      h('option', { value: '' }, cur && !cur.id ? cur.name : '장소 고르기'),
+    const sel = h('select', { id: 'sel-' + which, onfocus: () => { R.on = which; mark(); }, onchange: e => {
+      const v = e.target.value; if (!v) return;
+      if (v === '@tap') { R[which] = null; R.on = which; renderRoute(); toast('지도를 눌러 ' + label + ' 지점을 찍으세요'); return; }
+      if (v === '@me') { const m = myPoint(); if (m) setEnd(which, m); else { me.want = which; locate(true); } return; }
+      setEnd(which, { id: v, ll: spot(v).ll, name: spot(v).ko });
+    } },
+      h('option', { value: '' }, cur && !cur.id ? cur.name : '장소 고르기'), h('option', { value: '@me' }, '내 위치 쓰기'), h('option', { value: '@tap' }, '지도에서 찍기'),
       [['숙소와 역', ['hotel', 'airbnb', ...Object.keys(D.exits)]], ['바와 식당', Object.keys(D.places).filter(k => ['food', 'bar'].includes(D.places[k].c))], ['사진, 야경, 부두', Object.keys(D.places).filter(k => ['photo', 'night', 'boat'].includes(D.places[k].c))]]
         .map(([g, ids]) => h('optgroup', { label: g }, ids.map(k => h('option', { value: k, selected: cur && cur.id === k }, spot(k).ko)))));
-    return h('div', { class: 'field' + (R.on === which ? ' on' : ''), id: 'f-' + which }, h('label', { for: 'sel-' + which }, label), sel,
-      h('div', { class: 'btns' }, h('button', { type: 'button', class: 'btn sm', onclick: () => { const m = myPoint(); if (m) setEnd(which, m); else { me.want = which; locate(true); } } }, '내 위치'),
-        h('button', { type: 'button', class: 'btn sm', onclick: () => { R.on = which; mark(); toast('지도를 눌러 ' + label + ' 지점을 찍으세요'); } }, '지도에서 찍기')));
+    return h('div', { class: 'field' + (R.on === which ? ' on' : ''), id: 'f-' + which }, h('label', { for: 'sel-' + which }, label), sel);
   }
   function mark() { for (const k of ['a', 'b']) { const f = $('#f-' + k); if (f) f.classList.toggle('on', R.on === k); } hint(); }
   function hint() { const e = $('#pickHint'); e.hidden = tab !== 'route' || !!(R.a && R.b); e.textContent = R.on === 'a' ? '지도를 눌러 출발 지점을 찍으세요' : '지도를 눌러 도착 지점을 찍으세요'; }
@@ -249,8 +252,8 @@ function start(D) {
     const seq = ++R.seq; lines.clearLayers(); pins.clearLayers(); ab.clearLayers(); markerOf.clear();
     for (const id of Object.keys(D.places)) if (city(spot(id).ll)) addPin(id, '', 'small');
     const res = h('div', { class: 'res' });
-    panel.replaceChildren(h('h1', {}, '두 지점 사이 길찾기'), h('p', { class: 'note' }, '지도에서 두 곳을 차례로 누르거나 목록에서 고르세요.'), field('a', '출발'), field('b', '도착'),
-      R.a && R.b ? h('button', { type: 'button', class: 'btn sm', onclick: () => { [R.a, R.b] = [R.b, R.a]; renderRoute(); } }, '출발과 도착 바꾸기') : '', res,
+    panel.replaceChildren(h('div', { class: 'title' }, h('h1', {}, '두 지점 사이 길찾기'), R.a && R.b ? h('button', { type: 'button', class: 'btn sm', onclick: () => { [R.a, R.b] = [R.b, R.a]; renderRoute(); } }, '서로 바꾸기') : ''), field('a', '출발'), field('b', '도착'),
+      R.a && R.b ? '' : h('p', { class: 'note' }, '지도에서 두 곳을 차례로 누르거나 목록에서 고르세요.'), res,
       h('p', { class: 'fine' }, '요금은 둘이 합친 금액입니다. 시간과 택시비는 어림값이고 언덕, 신호, 교통체증은 빠져 있습니다. 길을 계산할 때 두 지점의 좌표가 OpenStreetMap 길찾기 서버(FOSSGIS)로 전송됩니다.'));
     hint();
     for (const k of ['a', 'b']) if (R[k]) L.marker(R[k].ll, { icon: pinIcon({ c: 'exit' }, k === 'a' ? '출' : '도', 'ab'), zIndexOffset: 900, interactive: false }).addTo(ab);
@@ -260,7 +263,7 @@ function start(D) {
     const i = idx(a.id), j = idx(b.id), known = i >= 0 && j >= 0;
     const S = { walk: known ? { t: D.mat.foot.t[i][j], d: D.mat.foot.d[i][j] } : { t: crow(a.ll, b.ll) / 1.25, d: crow(a.ll, b.ll), rough: true }, car: known ? { t: D.mat.car.t[i][j], d: D.mat.car.d[i][j] } : null, g: null, fail: false };
     const paint = () => { if (seq !== R.seq) return; result(res, a, b, S); };
-    paint();
+    paint(); panel.scrollTop = 0;
     try { const w = await osrm('foot', a.ll, b.ll); if (seq !== R.seq) return; S.walk = { t: w.t, d: w.d }; S.g = w.g; } catch { S.fail = true; }
     paint();
     if (!S.car) { try { const c = await osrm('car', a.ll, b.ll); S.car = { t: c.t, d: c.d }; } catch { S.fail = true; } paint(); }
@@ -280,8 +283,8 @@ function start(D) {
     if (S.car) { const c = cab(S.car.d, S.car.t, a, b); if (S.car.d > 600) rows.push({ k: 'taxi', min: c.min, text: won(c.cost), more: cross ? ['해저터널 요금 HKD 50 포함'] : [] }); }
     rows.sort((x, y) => x.min - y.min);
     const rec = rows.find(x => x.k === 'walk' && x.min <= 15) || rows.find(x => x.k === 'mtr' || x.k === 'boat') || rows[0]; // rows 는 빠른 순서
-    res.replaceChildren(h('p', {}, h('b', {}, a.name), ' → ', h('b', {}, b.name)),
-      ...rows.map(x => h('div', { class: 'opt-row' }, h('span', { class: 'mode ' + x.k }, x.name || MODE[x.k]), h('span', {}, h('span', { class: 'big' }, '약 ' + x.min + '분'), ' ' + x.text, x === rec ? h('span', { class: 'tag' }, '추천') : null), link(mapName, dirUrl(b.ll, x.k, src), 'sm'),
+    rows.splice(rows.indexOf(rec), 1); rows.unshift(rec);
+    res.replaceChildren(...rows.map(x => h('div', { class: 'opt-row' }, h('span', { class: 'mode ' + x.k }, x.name || MODE[x.k]), h('span', {}, h('span', { class: 'big' }, '약 ' + x.min + '분'), ' ' + x.text, x === rec ? h('span', { class: 'tag' }, '추천') : null), link(mapName, dirUrl(b.ll, x.k, src), 'sm'),
         x.more.length || x.btn ? h('div', { class: 'more' }, x.more.map(t => h('div', {}, t)), x.btn ? h('div', { class: 'btns' }, x.btn) : null) : null)),
       S.car ? '' : S.fail ? '' : h('p', { class: 'note' }, '택시 시간을 계산하고 있습니다.'),
       S.fail ? h('p', { class: 'note' }, '길 계산 서버에 연결하지 못해 직선거리로 어림했습니다. 정확한 길은 ' + mapName + '에서 확인하세요.') : '');

@@ -69,11 +69,12 @@ button{cursor:pointer}
 .spot span.t{min-width:0}
 .spot b{display:block}
 .spot small{display:block;color:var(--sub);font-size:14px;line-height:1.45}
-.field{display:grid;grid-template-columns:44px 1fr;gap:6px 8px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff;margin-bottom:8px}
+.title{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:38px;margin-bottom:6px}
+.title h1{margin:0}
+.field{display:grid;grid-template-columns:38px minmax(0,1fr);gap:8px;align-items:center;padding:5px 6px 5px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;margin-bottom:6px}
 .field.on{border-color:var(--ferry);box-shadow:0 0 0 1px var(--ferry)}
 .field label{font-weight:700;font-size:15px}
 .field select{width:100%;min-width:0;height:44px;padding:0 8px;border:1px solid #b9c6c0;border-radius:8px;background:#fff;font-size:16px}
-.field .btns{grid-column:2;margin:0}
 .res{margin-top:12px}
 .res .opt-row{margin-bottom:8px}
 .res .big{font-size:18px;font-weight:700}
