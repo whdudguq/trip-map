@@ -49,10 +49,10 @@ boot(keyFrom(location.hash) || store.get('trip-key'));
 function start(D) {
   const isApple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
   const mapName = isApple ? '애플 지도' : '구글 지도';
-  const MODE = { walk: '걷기', mtr: '지하철', taxi: '택시', uber: '우버', boat: '배', tram: '피크트램' };
+  const MODE = { walk: '걷기', mtr: '지하철', taxi: '택시', uber: '우버', boat: '배', bus: '빅버스', ael: '공항 직행열차' };
   const LINE = {
     walk: { color: '#12715c', weight: 5, dashArray: '1 9', lineCap: 'round' }, mtr: { color: '#1c3f7c', weight: 4, dashArray: '9 7' },
-    taxi: { color: '#b3261e', weight: 4, opacity: .8 }, boat: { color: '#0b6aa2', weight: 3, dashArray: '8 7' }, tram: { color: '#0b6aa2', weight: 3, dashArray: '8 7' },
+    taxi: { color: '#b3261e', weight: 4, opacity: .8 }, boat: { color: '#0b6aa2', weight: 3, dashArray: '8 7' }, bus: { color: '#8c1d4f', weight: 4, opacity: .85 }, ael: { color: '#1c3f7c', weight: 4, dashArray: '2 6' },
   };
   const spot = id => D.places[id] || D.exits[id];
   const P = id => { const s = spot(id); return { id, ko: s.ko, en: s.en, zh: s.zh || '', ad: s.ad || '', ll: s.ll, c: s.c || 'exit', ref: s.ref }; };
@@ -120,7 +120,7 @@ function start(D) {
     } else if (leg.m === 'walk' && leg.via) more.push(h('div', {}, P(leg.via).ko + '까지 걸은 뒤 에스컬레이터로 올라갑니다'));
     return h('div', { class: 'opt-row' }, h('span', { class: 'mode ' + leg.m }, MODE[leg.m]),
       h('span', { class: 'num' }, '약 ' + leg.min + '분' + (leg.cost ? ', ' + won(leg.cost) : leg.dist ? ', ' + km(leg.dist) : ''), tagText ? h('span', { class: 'tag' }, tagText) : null),
-      link('길찾기', dirUrl(leg.via ? spot(leg.via).ll : to, leg.m === 'uber' ? 'taxi' : leg.m), 'sm'), more.length ? h('div', { class: 'more' }, more) : null);
+      leg.m === 'bus' ? null : link('길찾기', dirUrl(leg.via ? spot(leg.via).ll : to, leg.m === 'uber' ? 'taxi' : leg.m === 'ael' ? 'mtr' : leg.m), 'sm'), more.length ? h('div', { class: 'more' }, more) : null);
   }
 
   /* 날짜별 일정 */
@@ -162,8 +162,9 @@ function start(D) {
     for (const [id, s] of seen) addPin(id, s.nums.length > 1 ? s.nums[0] + '·' : s.nums[0], '', () => { select(s.li); s.li.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
     const pts = (day.fit || [...seen.keys()]).map(id => spot(id).ll); fitBox = L.latLngBounds(pts);
     const chips = day.areas ? h('div', { class: 'chips' }, [['전체', null], ...day.areas].map(([t, ids], i) => h('button', { type: 'button', 'aria-pressed': String(i === 0), onclick: () => { me.follow = false; setArea(i); map.closePopup(); fit(ids ? L.latLngBounds(ids.map(id => spot(id).ll)) : null); } }, t))) : '';
-    panel.replaceChildren(h('h1', {}, day.title), ...(day.note || []).map(t => h('p', { class: 'note' }, t)), chips,
-      h('ul', { class: 'legend' }, [['walk', '걷기'], ['mtr', '지하철'], ['taxi', '택시'], ['boat', '배']].map(([k, t]) => h('li', { class: 'l-' + k }, h('i'), t))), ul,
+    const modes = new Set(day.items.flatMap(it => it.by.flatMap(g => [g.m === 'uber' ? 'taxi' : g.m, g.boat ? 'boat' : g.m === 'uber' ? 'taxi' : g.m])));
+    panel.replaceChildren(h('h1', {}, day.title), h('p', { class: 'note' }, h('a', { class: 'glink', href: 'guide.html' + location.hash }, '여행 가이드 열기')), ...(day.note || []).map(t => h('p', { class: 'note' }, t)), chips,
+      h('ul', { class: 'legend' }, [['walk', '걷기'], ['mtr', '지하철'], ['taxi', '택시'], ['boat', '배'], ['bus', '빅버스'], ['ael', '공항 직행열차']].filter(([k]) => modes.has(k)).map(([k, t]) => h('li', { class: 'l-' + k }, h('i'), t))), ul,
       ...(day.foot || []).map(t => h('p', { class: 'fine' }, t)), h('p', { class: 'fine' }, '요금은 모두 둘이 합친 금액입니다. 시간과 택시비는 어림값이고, 지하철 시간에는 개찰구와 승강장을 오가는 5분을 더했습니다.'));
     panel.scrollTop = 0; fit();
     if (nowLi) requestAnimationFrame(() => nowLi.scrollIntoView({ block: 'start' }));

@@ -101,3 +101,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
  #btnBig{display:none}
 }
 @media (max-width:350px){.tabs button{font-size:13.5px}}
+.legend .l-bus i{border-color:#8c1d4f}
+.legend .l-ael i{border-top-style:dotted;border-color:var(--rail)}
+.glink{display:inline-block;padding:6px 0;font-size:15px;font-weight:600;color:var(--ferry)}
+.mode.bus{color:#8c1d4f}.mode.ael{color:var(--rail)}
