@@ -254,7 +254,7 @@ function start(D) {
     const res = h('div', { class: 'res' });
     panel.replaceChildren(h('div', { class: 'title' }, h('h1', {}, '두 지점 사이 길찾기'), R.a && R.b ? h('button', { type: 'button', class: 'btn sm', onclick: () => { [R.a, R.b] = [R.b, R.a]; renderRoute(); } }, '서로 바꾸기') : ''), field('a', '출발'), field('b', '도착'),
       R.a && R.b ? '' : h('p', { class: 'note' }, '지도에서 두 곳을 차례로 누르거나 목록에서 고르세요.'), res,
-      h('p', { class: 'fine' }, '요금은 둘이 합친 금액입니다. 시간과 택시비는 어림값이고 언덕, 신호, 교통체증은 빠져 있습니다. 길을 계산할 때 두 지점의 좌표가 OpenStreetMap 길찾기 서버(FOSSGIS)로 전송됩니다.'));
+      h('p', { class: 'fine' }, '요금은 둘이 합친 금액입니다. 시간과 택시비는 어림값이고 언덕, 신호, 교통체증은 빠져 있습니다. 길을 계산할 때 두 지점의 좌표가 OpenStreetMap 길찾기 서버(FOSSGIS)로 전송됩니다. ', h('a', { href: 'https://www.openstreetmap.org/fixthemap', target: '_blank', rel: 'noopener' }, '지도에서 틀린 곳 알리기')));
     hint();
     for (const k of ['a', 'b']) if (R[k]) L.marker(R[k].ll, { icon: pinIcon({ c: 'exit' }, k === 'a' ? '출' : '도', 'ab'), zIndexOffset: 900, interactive: false }).addTo(ab);
     if (!(R.a && R.b)) return;
